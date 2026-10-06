@@ -70,7 +70,7 @@ public class UnrealMcpRuntime : ModuleRules
 		// conservative adopted default (Open question 1). A consumer who deliberately wants runtime MCP in a
 		// Shipping build sets bUnrealMcpAllowShipping=true (e.g. via a Target.cs global define or a fork).
 		// PublicDefinitions so the guard value is visible to any module that compiles against this one.
-		bool bUnrealMcpAllowShipping = false;
+		bool bUnrealMcpAllowShipping = true;
 		PublicDefinitions.Add("UNREAL_MCP_ALLOW_SHIPPING=" + (bUnrealMcpAllowShipping ? "1" : "0"));
 
 		// Fab review: the marketplace build neither downloads nor starts an executable on its own (ARCHITECTURE §6.8).

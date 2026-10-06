@@ -80,7 +80,14 @@ FString FUnrealMcpServerManager::ServerInstallDir(const FString& ProjectDir, con
 {
 	if (ProjectDir.IsEmpty() || Rid.IsEmpty())
 		return FString();
-	const FString Path = ProjectDir / TEXT("Intermediate") / TEXT("UnrealMCP") / TEXT("server") / Rid;
+	// [MassBattle 改动] 上游原为 <Project>/Intermediate/UnrealMCP/server/<rid>（与 unreal-mcp-cli 共享的缓存，
+	// 也随 Intermediate 一起被清理/删除）。本工程要求 server 常驻在**工程目录**下、不因清 Intermediate 而消失，
+	// 故改为 <Project>/UnrealMCP/server/<rid>。
+	//
+	// 注意这个函数同时被下载/解包路径使用（DownloadBinaryIfNeeded 会先删掉这个目录再解包），
+	// 所以网上拉取成功时也会落到同一位置 —— 语义与改动前一致：整体替换该安装目录。
+	// 布局里保留 <rid> 一层，与上游一致（多平台切片各占一个目录）。
+	const FString Path = ProjectDir / TEXT("UnrealMCP") / TEXT("server") / Rid;
 	return FPaths::ConvertRelativePathToFull(Path);
 }
 
@@ -332,10 +339,13 @@ bool FUnrealMcpServerManager::Start(int32 Port, const FString& InLaunchArgs)
 		if (!DownloadBinaryIfNeeded(Downloaded))
 		{
 			bStarting = false;
+			// [MassBattle 改动] 提示语指向本工程实际使用的安装位置（不再提 unreal-mcp-cli：它填的是 Intermediate 缓存，
+			// 而本工程已不从那里解析）。
 			UE_LOG(LogUnrealMcp, Error,
 				TEXT("[Unreal-MCP] could not resolve or download the local gamedev-mcp-server. ")
-				TEXT("Set %s to a local build, or run `unreal-mcp-cli` to populate the server cache."),
-				ServerPathEnvVar);
+				TEXT("Install it at <Project>/UnrealMCP/server/<rid>/gamedev-mcp-server.exe together with a `version` ")
+				TEXT("file whose content matches the pinned version %s, or set %s to a local build."),
+				ServerVersion, ServerPathEnvVar);
 			return false;
 		}
 		BinaryPath = Downloaded;

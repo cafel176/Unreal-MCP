@@ -100,9 +100,13 @@ public:
 	static UNREALMCPEDITOR_API FString ResolveRid(bool bArm64DirExists = true);
 
 	/**
-	 * The §6 install dir for the local server under a project: <ProjectDir>/Intermediate/UnrealMCP/server/<rid>.
-	 * Pure string composition (no FileExists), absolute-ized. Matches the CLI's serverInstallDir layout so the
-	 * cli-downloaded binary and a plugin-downloaded binary share ONE cache. @p Rid lets a spec pin the slice.
+	 * The install dir for the local server under a project: <ProjectDir>/UnrealMCP/server/<rid>.
+	 * Pure string composition (no FileExists), absolute-ized.
+	 *
+	 * [MassBattle 改动] 上游是 <ProjectDir>/Intermediate/UnrealMCP/server/<rid>（与 unreal-mcp-cli 共享的缓存，
+	 * 但会随 Intermediate 一起被清理）。本工程把 server 常驻在工程目录下，故去掉 Intermediate 一层；
+	 * 布局与解析顺序的其余部分不变（`version` 标记仍然必须匹配 ServerVersion 才被采用）。
+	 * @p Rid lets a spec pin the slice.
 	 */
 	static UNREALMCPEDITOR_API FString ServerInstallDir(const FString& ProjectDir, const FString& Rid);
 

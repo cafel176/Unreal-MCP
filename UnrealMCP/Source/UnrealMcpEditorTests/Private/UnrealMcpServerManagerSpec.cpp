@@ -74,13 +74,13 @@ void FUnrealMcpServerManagerSpec::Define()
 
 	Describe("ServerInstallDir / ServerBinaryPathFor", [this]()
 	{
-		It("composes <project>/Intermediate/UnrealMCP/server/<rid> (the §6 cache shared with the cli)", [this]()
+		It("composes <project>/UnrealMCP/server/<rid> (the MassBattle install layout)", [this]()
 		{
 			const FString Project = TEXT("C:/fake/project");
 			const FString Dir = FUnrealMcpServerManager::ServerInstallDir(Project, TEXT("win-x64"));
 			const FString Expected = FPaths::ConvertRelativePathToFull(
-				FString(Project) / TEXT("Intermediate") / TEXT("UnrealMCP") / TEXT("server") / TEXT("win-x64"));
-			TestEqual(TEXT("install dir matches the §6 layout"), Dir, Expected);
+				FString(Project) / TEXT("UnrealMCP") / TEXT("server") / TEXT("win-x64"));
+			TestEqual(TEXT("install dir matches the MassBattle layout"), Dir, Expected);
 
 			const FString Bin = FUnrealMcpServerManager::ServerBinaryPathFor(Project, TEXT("win-x64"));
 			TestEqual(TEXT("binary path = installdir/basename"), Bin, Dir / FUnrealMcpServerManager::ServerBinaryBasename());
@@ -191,12 +191,18 @@ void FUnrealMcpServerManagerSpec::Define()
 			ServerSpecCleanup();
 		});
 
-		It("ignores a non-existent override and returns empty when no cached binary exists", [this]()
+		It("ignores a non-existent override and falls back to the installed server (or empty)", [this]()
 		{
 			FPlatformMisc::SetEnvironmentVar(TEXT("UNREAL_MCP_SERVER_PATH"), TEXT("Z:/does/not/exist/gamedev-mcp-server.bin"));
 			FUnrealMcpServerManager Manager;
-			// A clean test project has no cached server, so a bogus override degrades to empty (caller downloads).
-			TestTrue(TEXT("bogus override + no cache -> empty"), Manager.ResolveBinaryPath().IsEmpty());
+			// ResolveBinaryPath resolves against the LIVE project dir, so when the running project has a server
+			// installed under <Project>/UnrealMCP/server/<rid>/ (the MassBattle layout) that path is the correct
+			// result; with no installed server a bogus override degrades to empty (the caller then downloads).
+			const FString InstalledBin = FUnrealMcpServerManager::ServerBinaryPathFor(
+				FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()), FUnrealMcpServerManager::ResolveRid());
+			const FString Resolved = Manager.ResolveBinaryPath();
+			TestTrue(TEXT("bogus override -> installed server, or empty when none is installed"),
+				Resolved.IsEmpty() || Resolved == InstalledBin);
 			ServerSpecCleanup();
 		});
 	});

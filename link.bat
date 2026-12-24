@@ -2,6 +2,6 @@
 
 rem Re-link libraries
 
-mklink /j D:\UEWork\MassBattle\Plugins\UnrealMCP %~dp0UnrealMCP
+mklink /j D:\UEWork\MASSSIM\Plugins\UnrealMCP %~dp0UnrealMCP
 
 pause
